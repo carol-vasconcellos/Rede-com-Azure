@@ -174,3 +174,183 @@ Remove-AzResourceGroup -Name 'ContosoResourceGroup' -Force -AsJob
 
 ---
 
+## ☁️ Preparar o Cloud Shell
+1. Entrar no **Azure Portal** com as credenciais.  
+2. No topo, clicar no ícone **Cloud Shell**.  
+3. Escolher **PowerShell**.  
+4. Montar Storage Account:  
+   - Selecionar sua assinatura.  
+   - Criar Storage Account:  
+     - Resource Group: usar existente (exceto `NetworkWatcherRG`).  
+     - Storage account: `cloudshell57523986`.  
+     - File share: `shellstorage`.  
+     - Região: a mais próxima.  
+5. Após inicializar, sair do shell.
+
+---
+
+## 🌐 M03-Unit 4: Configurar ExpressRoute Gateway
+### Cenário
+- Conectar rede local (on-premises) com Azure via **ExpressRoute**.  
+- O **Virtual Network Gateway** troca rotas IP e direciona tráfego.  
+- Tempo estimado: ~60 min (45 min só de deploy).
+
+### Tipos de Gateway
+- **VPN Gateway**: tráfego criptografado pela Internet pública (Site-to-Site, Point-to-Site, VNet-to-VNet).  
+- **ExpressRoute Gateway**: tráfego privado via conexão dedicada.  
+- Cada VNet pode ter **1 gateway por tipo**.
+
+---
+
+## 🛠️ Exercício
+### **Task 1: Criar VNet e Gateway Subnet**
+1. Procurar **Virtual networks** → **+Create**.  
+2. Configurações:  
+   - Nome: `CoreServicesVNet`  
+   - Resource Group: `ContosoResourceGrouplod57523986`  
+   - Localização: `East US`  
+3. IP Address Space: `10.20.0.0/16`.  
+4. Adicionar Subnet:  
+   - Propósito: **Virtual Network Gateway**  
+   - Endereço: `10.20.0.0/27`  
+5. Validar → **Create**.
+
+---
+
+### **Task 2: Criar Virtual Network Gateway**
+1. Procurar **Virtual network gateways** → **+Create**.  
+2. Configurações:  
+   - Resource Group: `ContosoResourceGrouplod57523986`  
+   - Nome: `CoreServicesVnetGateway`  
+   - Região: `East US`  
+   - Tipo: **ExpressRoute**  
+   - SKU: **Standard**  
+   - VNet: `CoreServicesVNet`  
+   - Subnet: `GatewaySubnet`  
+3. Validar → **Create**.  
+4. Deploy demora até **45 min**.
+
+---
+
+## 📚 Aprendizado extra com Copilot
+- Diferença entre **ExpressRoute** e **Virtual WAN**.  
+- Comparar **Provider Model vs ExpressRoute Direct**.  
+- Criar tabela com SKUs (Local, Standard, Premium) e recursos.
+
+---
+
+## 🎓 Treinamentos recomendados
+- **Introdução ao Azure ExpressRoute**.  
+- **Design e implementação do ExpressRoute** (inclui Global Reach e FastPath).
+
+---
+
+## ✅ Principais conclusões
+- **ExpressRoute** conecta redes locais diretamente ao Azure/M365 via linha dedicada.  
+- **Alta disponibilidade**: 99,95% garantida.  
+- **Conexões possíveis**:  
+  - CloudExchange Co-location  
+  - Point-to-point Ethernet  
+  - Any-to-any (IPVPN)  
+  - ExpressRoute Direct  
+- **SKUs** definem recursos: Local, Standard, Premium.
+
+---
+
+## 📊 SKUs do Azure ExpressRoute
+
+| **SKU**      | **Escopo de Conexão** | **Recursos principais** | **Limitações** |
+|--------------|------------------------|--------------------------|----------------|
+| **Local**    | Apenas **uma região** do Azure (ex.: East US) | - Conexão privada dedicada<br>- Alta disponibilidade (99,95%) | - Não permite acesso a outras regiões<br>- Sem suporte a Global Reach |
+| **Standard** | **Todas as regiões** dentro de um mesmo continente | - Conexão privada dedicada<br>- Acesso a múltiplas regiões do mesmo continente<br>- Suporte a Microsoft 365 | - Não conecta entre continentes |
+| **Premium**  | **Global** (qualquer região do Azure no mundo) | - Conexão privada dedicada<br>- Acesso global a todas as regiões<br>- Suporte a Global Reach (interconexão entre ExpressRoute circuits)<br>- Maior número de rotas BGP suportadas | - Custo mais elevado |
+
+---
+
+## 🎯 Resumindo
+- **Local** → uso restrito a uma região.  
+- **Standard** → cobre todas as regiões do mesmo continente.  
+- **Premium** → acesso global, mais recursos e flexibilidade.  
+
+---
+
+## 🌐 M03-Unit 5: Provisionar um ExpressRoute Circuit
+### Cenário
+- Criar um **ExpressRoute circuit** usando o **Azure Portal** e o modelo de implantação **Azure Resource Manager**.  
+- Tempo estimado: **15 minutos**.
+
+---
+
+## 🛠️ Exercício
+### **Task 1: Criar e provisionar o circuito**
+1. Entrar no [Azure Portal](https://portal.azure.com).  
+2. Procurar por **ExpressRoute circuits** → **+Create**.  
+3. Configurações:  
+   - Resource Group: `ExpressRouteResourceGroup`  
+   - Resiliency: **Standard Resiliency**  
+   - Região: `East US 2`  
+   - Nome: `TestERCircuit57523986`  
+   - Peering Location: `Seattle`  
+   - Provider: `Equinix`  
+   - Bandwidth: `50 Mbps`  
+   - SKU Tier: **Standard**  
+   - Billing Model: **Metered**  
+4. Validar → **Create**.  
+
+📌 **Notas importantes**:  
+- **Port type**: define se conecta via provedor ou direto à rede global da Microsoft.  
+- **Peering Location**: local físico da conexão com Microsoft (não confundir com “Location” do recurso).  
+- **SKU**: Local, Standard ou Premium. Não é possível mudar de Standard/Premium para Local.  
+- **Billing**: pode mudar de Metered → Unlimited, mas não o contrário.  
+
+---
+
+### **Task 2: Recuperar a Service Key**
+1. Ir em **All services > Networking > ExpressRoute circuits**.  
+2. Selecionar o circuito criado.  
+3. A página mostra:  
+   - **Service Key** → necessária para o provedor concluir a ativação.  
+   - **Provider status** (lado do provedor).  
+   - **Circuit status** (lado Microsoft).  
+
+📌 Estados possíveis:  
+- Inicial: Provider = *Not provisioned*, Circuit = *Enabled*.  
+- Durante ativação: Provider = *Provisioning*, Circuit = *Enabled*.  
+- Pronto para uso: Provider = *Provisioned*, Circuit = *Enabled*.  
+
+---
+
+### **Task 3: Deprovisionar o circuito**
+- Se o circuito estiver em **Provisioning/Provisioned**, é necessário pedir ao **provedor** para desativar.  
+- Microsoft continua reservando recursos e cobrando até o provedor concluir.  
+- Antes de deletar: **desvincular todas as VNets** do circuito.  
+- Quando Provider status = *Not provisioned*, pode deletar o circuito → cobrança é encerrada.  
+
+---
+
+## 🧹 Limpeza de recursos
+- No Azure Portal, abrir **Cloud Shell (PowerShell)**.  
+- Executar:  
+```powershell
+Remove-AzResourceGroup -Name 'ContosoResourceGrouplod57523986' -Force -AsJob
+Remove-AzResourceGroup -Name 'ExpressRouteResourceGrouplod57523986' -Force -AsJob
+```
+- O comando é assíncrono, pode levar alguns minutos para remover os grupos.
+
+---
+
+## 📚 Aprendizado extra com Copilot
+- **Perguntas sugeridas**:  
+  - Quais provedores estão disponíveis para ExpressRoute?  
+  - Quais problemas de configuração são mais comuns e como resolvê-los?  
+
+---
+
+## ✅ Conclusões principais
+- O **ExpressRoute circuit** conecta sua rede local ao Azure via provedor parceiro.  
+- A **Service Key** é essencial para ativação pelo provedor.  
+- Estados de circuito ajudam a monitorar ativação: *Not provisioned → Provisioning → Provisioned*.  
+- É preciso **desvincular VNets** antes de deletar o circuito.  
+- Limpar recursos evita cobranças inesperadas.  
+
+---
